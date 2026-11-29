@@ -52,8 +52,8 @@ async function api(req,url,body,res){
   clients:db.clients.filter(c=>c.marketerId===u.id).map(c=>({id:c.id,name:c.name,package:c.package,commission:c.commission,createdAt:c.createdAt,installed:!!c.commissionAt,credited:!!c.commissionAt})).reverse(),
   withdrawals:wd(u.id).slice().reverse()}}
  if(m==='POST'&&p==='m/clients'){need(u,'marketer');const pkg=String(body.package);if(!PK[pkg])throw new E(400,'Choose a package');
-  const c={id:uid(),marketerId:u.id,name:str(body.name,80,2,'Name'),email:email(body.email),phone:phone(body.phone),location:str(body.location,160,2,'Location'),pin:pin(body.pin),package:pkg,price:PK[pkg],commission:Math.round(PK[pkg]*RATE),createdAt:Date.now()};
-  db.clients.push(c);newJob({clientId:c.id,clientName:c.name,phone:c.phone,location:c.location,pin:c.pin,package:pkg,source:'marketer'});save();return{ok:1,commission:c.commission}}
+  const c={id:uid(),marketerId:u.id,name:str(body.name,80,2,'Name'),email:email(body.email),phone:phone(body.phone),location:str(body.location,160,2,'Location'),pin:pin(body.pin),billingRef:String(body.billingRef||'').trim().slice(0,60),package:pkg,price:PK[pkg],commission:Math.round(PK[pkg]*RATE),createdAt:Date.now()};
+  db.clients.push(c);newJob({clientId:c.id,clientName:c.name,phone:c.phone,location:c.location,pin:c.pin,billingRef:c.billingRef,package:pkg,source:'marketer'});save();return{ok:1,commission:c.commission}}
  if(m==='POST'&&p==='m/withdraw'){need(u,'marketer');const a=Math.floor(+body.amount),mo=money(u.id);
   if(!(a>=1000))throw new E(400,'Minimum withdrawal is UGX 1,000');if(a>mo.available)throw new E(400,'Amount exceeds your available balance');
   db.withdrawals.push({id:uid(),marketerId:u.id,amount:a,payTo:phone(body.payTo),status:'pending',createdAt:Date.now()});save();return{ok:1}}
@@ -95,6 +95,6 @@ http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://x');for
   const out=await api(req,url,body,res);if(res.writableEnded)return;res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(out))}
  let f=STATIC[url.pathname];if(!f&&/^\/images\/[\w-]+\.(svg|jpg|png|webp)$/.test(url.pathname))f=url.pathname.slice(1);
  if(!f||!fs.existsSync(path.join(__dirname,f))){res.writeHead(404);return res.end('Not found')}
- if((f.startsWith('portal')||f==='data.js'))res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:");
+ if((f.startsWith('portal')||f==='data.js'))res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://denopwifi.eu.cc");
  res.writeHead(200,{'Content-Type':MIME[f.split('.').pop()]});fs.createReadStream(path.join(__dirname,f)).pipe(res)}
 catch(e){const c=e instanceof E?e.c:500;if(c===500)console.error(e);res.writeHead(c,{'Content-Type':'application/json'});res.end(JSON.stringify({error:c===500?'Server error':e.message}))}}).listen(PORT,()=>console.log('Denop running on :'+PORT));
